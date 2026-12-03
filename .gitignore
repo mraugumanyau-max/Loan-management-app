@@ -1,0 +1,15 @@
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+
+# Secrets: NEVER commit these
+.env
+
+# Local database (test data)
+*.db
+
+# Temporary files from the notes extension
+.notebook/tmp/

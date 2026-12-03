@@ -1,0 +1,76 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
+
+
+# What staff MAY send to update a borrower.
+# You can leave fields out (they stay the same), but you can't send null.
+class BorrowerUpdate(BaseModel):
+    first_name: str | None = Field(default=None, min_length=2, max_length=50)
+    surname: str | None = Field(default=None, min_length=2, max_length=50)
+    national_id: str | None = Field(default=None, min_length=5, max_length=20)
+    phone: str | None = Field(default=None, min_length=7, max_length=20)
+    email: EmailStr | None = None
+    address: str | None = Field(default=None, min_length=2, max_length=255)
+    employer: str | None = Field(default=None, min_length=2, max_length=100)
+
+    @field_validator(
+        "first_name",
+        "surname",
+        "national_id",
+        "phone",
+        "email",
+        "address",
+        "employer",
+    )
+    @classmethod
+    def cannot_be_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be empty")
+        return value
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, value):
+        return value.lower() if value else value
+
+
+# What staff send to verify or reject a borrower's KYC
+class KycDecision(BaseModel):
+    decision: Literal["verified", "rejected"]
+    reason: str | None = Field(default=None, max_length=255)
+
+    # A rejection must explain why, so the borrower knows what to fix
+    @model_validator(mode="after")
+    def reason_needed_for_rejection(self):
+        if self.decision == "rejected" and not self.reason:
+            raise ValueError("A reason is required when rejecting")
+        return self
+
+
+# What we SEND BACK
+class BorrowerRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    first_name: str
+    surname: str
+    national_id: str
+    phone: str
+    email: str
+    address: str
+    employer: str
+    user_id: int
+    kyc_status: str
+    kyc_decided_by_id: int | None
+    kyc_decided_at: datetime | None
+    kyc_rejection_reason: str | None
+    created_at: datetime
