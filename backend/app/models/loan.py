@@ -40,9 +40,13 @@ class Loan(Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rejection_reason: Mapped[str | None] = mapped_column(String(255))
 
-    # NEW: filled in when the money is paid out
+    # Filled in when the money is paid out
     disbursed_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     disbursed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # NEW: how it was paid ("cash", "ecocash" or "bank")
+    disbursement_method: Mapped[str | None] = mapped_column(String(20))
+    # NEW: receipt number (cash) or transaction ID (EcoCash / bank)
+    disbursement_reference: Mapped[str | None] = mapped_column(String(100))
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

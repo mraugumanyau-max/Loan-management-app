@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Borrower, Loan, User
-from app.schemas.loan import LoanCreate, LoanRead, LoanRejection
+from app.schemas.loan import LoanCreate, LoanDisbursement, LoanRead, LoanRejection
 from app.security.dependencies import require_admin, require_staff
 from app.services.loan_applications import create_loan_application
 
@@ -46,14 +46,12 @@ def create_loan(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_staff),
 ):
-    # Staff choose the borrower, so we must check they exist
     borrower = db.get(Borrower, data.borrower_id)
     if borrower is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Borrower not found"
         )
 
-    # All the rules live in the shared service
     return create_loan_application(
         db,
         borrower=borrower,
@@ -101,7 +99,6 @@ def approve_loan(
             detail="You cannot approve a loan you captured yourself",
         )
 
-    # The borrower's KYC may have been reset since they applied
     borrower = db.get(Borrower, loan.borrower_id)
     if borrower.kyc_status != "verified":
         raise HTTPException(
@@ -139,19 +136,31 @@ def reject_loan(
     return loan
 
 
-# 🔒 Admin only: approved → active (the money has been paid out)
+# 🔒 CHANGED: any STAFF member can disburse (e.g. the officer at the cash counter),
+# but never the same person who approved the loan.
+# Click this only AFTER the money is actually in the borrower's hands.
 @router.post("/{loan_id}/disburse", response_model=LoanRead)
 def disburse_loan(
     loan_id: int,
+    data: LoanDisbursement,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    current_user: User = Depends(require_staff),
 ):
     loan = get_loan_or_404(db, loan_id)
     ensure_status(loan, "approved", "disbursed")
 
+    # Separation of duties: the approver can't also hand out the money
+    if loan.decided_by_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You approved this loan, so someone else must disburse it",
+        )
+
     loan.status = "active"
     loan.disbursed_by_id = current_user.id
     loan.disbursed_at = datetime.now(UTC)
+    loan.disbursement_method = data.method
+    loan.disbursement_reference = data.reference.strip()
 
     db.commit()
     db.refresh(loan)
