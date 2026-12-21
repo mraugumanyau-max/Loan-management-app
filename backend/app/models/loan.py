@@ -7,16 +7,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 
 
-# One loan application = one row.
+# One loan = one row.
 # Status goes: pending → approved → active → closed   (or pending → rejected)
 class Loan(Base):
     __tablename__ = "loans"
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
+    # Who is borrowing, and which product they chose
     borrower_id: Mapped[int] = mapped_column(ForeignKey("borrowers.id"), index=True)
     loan_product_id: Mapped[int] = mapped_column(ForeignKey("loan_products.id"))
 
+    # The amount borrowed
     principal: Mapped[Decimal] = mapped_column(Numeric(12, 2))
 
     # COPIED from the product on the day of applying (a "snapshot")
@@ -30,12 +32,17 @@ class Loan(Base):
 
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
 
+    # Which staff member (or borrower) captured the application
     created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
-    # Filled in when an admin approves or rejects (next step)
+    # Filled in when an admin approves or rejects
     decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rejection_reason: Mapped[str | None] = mapped_column(String(255))
+
+    # NEW: filled in when the money is paid out
+    disbursed_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    disbursed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

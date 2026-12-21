@@ -23,7 +23,7 @@ class LoanRejection(BaseModel):
     reason: str = Field(min_length=3, max_length=255)
 
 
-# What we SEND BACK
+# What we SEND BACK. Every field here must also exist in models/loan.py
 class LoanRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
