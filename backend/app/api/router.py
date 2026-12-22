@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.v1 import auth, borrowers, loan_products, loans, me, users
+from app.api.v1 import auth, borrowers, loan_products, loans, me, repayments, users
 from app.database import get_db
 
 # A group of routes. main.py will plug this into the app.
@@ -15,6 +15,7 @@ api_router.include_router(users.router)
 api_router.include_router(borrowers.router)
 api_router.include_router(loan_products.router)
 api_router.include_router(loans.router)
+api_router.include_router(repayments.router)
 
 
 @api_router.get("/health")
