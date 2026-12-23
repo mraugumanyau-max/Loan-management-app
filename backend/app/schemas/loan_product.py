@@ -7,14 +7,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 # What an admin SENDS to create a product
 class LoanProductCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
-
-    # decimal_places=2: "10.555" is refused, because money has 2 decimal places
+    description: str | None = Field(default=None, max_length=500)  # NEW
     monthly_interest_rate: Decimal = Field(ge=0, le=100, max_digits=5, decimal_places=2)
     term_months: int = Field(ge=1, le=60)
     min_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     max_amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
 
-    # A model_validator checks fields TOGETHER (a field_validator checks one at a time)
     @model_validator(mode="after")
     def check_amount_range(self):
         if self.min_amount > self.max_amount:
@@ -25,6 +23,7 @@ class LoanProductCreate(BaseModel):
 # What an admin MAY send to change a product (every field optional)
 class LoanProductUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=100)
+    description: str | None = Field(default=None, max_length=500)  # NEW
     monthly_interest_rate: Decimal | None = Field(
         default=None, ge=0, le=100, max_digits=5, decimal_places=2
     )
@@ -37,7 +36,8 @@ class LoanProductUpdate(BaseModel):
     )
     is_active: bool | None = None
 
-    # Leaving a field out is fine; sending it as null is not
+    # Leaving a field out is fine; sending it as null is not.
+    # "description" is NOT in this list: sending null for it clears the description.
     @field_validator(
         "name",
         "monthly_interest_rate",
@@ -59,6 +59,7 @@ class LoanProductRead(BaseModel):
 
     id: int
     name: str
+    description: str | None  # NEW
     monthly_interest_rate: Decimal
     term_months: int
     min_amount: Decimal
