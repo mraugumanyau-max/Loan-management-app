@@ -1,0 +1,64 @@
+import { Navigate, Route, Routes } from "react-router";
+import { useAuth } from "./auth";
+import LoginPage from "./LoginPage";
+import Layout from "./components/Layout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Placeholder from "./pages/Placeholder";
+
+// Roles that count as "staff"
+const STAFF = ["admin", "officer"];
+
+// The "/" address: send each person to their own starting page
+function HomeRedirect() {
+  const { user } = useAuth();
+  const home = user.role === "borrower" ? "/my-loans" : "/borrowers";
+  return <Navigate to={home} replace />;
+}
+
+function App() {
+  const { token, saveToken } = useAuth();
+
+  return (
+    <Routes>
+      {/* Login page. If you're already logged in, go home instead. */}
+      <Route
+        path="/login"
+        element={
+          token ? <Navigate to="/" replace /> : <LoginPage onLogin={saveToken} />
+        }
+      />
+
+      {/* 🔒 Everything below needs a login */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<HomeRedirect />} />
+
+        {/* Pages shown inside the side menu + top bar */}
+        <Route element={<Layout />}>
+          {/* 👤 Borrowers only */}
+          <Route element={<ProtectedRoute roles={["borrower"]} />}>
+            <Route path="/my-profile" element={<Placeholder title="My profile" />} />
+            <Route path="/my-loans" element={<Placeholder title="My loans" />} />
+            <Route path="/apply" element={<Placeholder title="Apply for a loan" />} />
+          </Route>
+
+          {/* 🧑‍💼 Staff only (officers and admins) */}
+          <Route element={<ProtectedRoute roles={STAFF} />}>
+            <Route path="/borrowers" element={<Placeholder title="Borrowers" />} />
+            <Route path="/loans" element={<Placeholder title="Loans" />} />
+            <Route path="/loan-products" element={<Placeholder title="Loan products" />} />
+          </Route>
+
+          {/* 🔑 Admins only */}
+          <Route element={<ProtectedRoute roles={["admin"]} />}>
+            <Route path="/staff" element={<Placeholder title="Staff" />} />
+          </Route>
+        </Route>
+      </Route>
+
+      {/* Any address we don't know → back to the start */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+export default App;

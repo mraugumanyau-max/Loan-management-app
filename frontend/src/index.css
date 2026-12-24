@@ -1,0 +1,27 @@
+/* Base styles for the whole app */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box; /* padding is included in widths: easier layouts */
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  color: #0f1a44;
+  background: #f6f5fb;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Make buttons and inputs use the same font as the rest of the page */
+button,
+input {
+  font: inherit;
+}
