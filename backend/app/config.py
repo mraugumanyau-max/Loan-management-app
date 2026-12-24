@@ -12,9 +12,10 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
 
-    # Tell pydantic-settings where to read the values from
+    # NEW: the address of the React app that is allowed to call this API
+    frontend_url: str = "http://localhost:5173"
+
     model_config = SettingsConfigDict(env_file=".env")
 
 
-# Create one settings object that the whole app imports
 settings = Settings()

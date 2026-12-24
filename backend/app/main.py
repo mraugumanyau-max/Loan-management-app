@@ -1,12 +1,20 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.config import settings
 
-# Tables are now created and changed by Alembic, not here.
-# After changing a model:  alembic revision --autogenerate -m "..."  then  alembic upgrade head
+# Tables are created and changed by Alembic, not here.
 
 app = FastAPI(title=settings.app_name, debug=settings.debug)
+
+# CORS: allow our React app (and only our React app) to call this API from the browser
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.frontend_url],  # never "*" in a real app
+    allow_methods=["*"],  # GET, POST, PATCH, DELETE...
+    allow_headers=["*"],  # including "Authorization" for our tokens
+)
 
 
 @app.get("/")
