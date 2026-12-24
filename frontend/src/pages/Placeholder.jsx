@@ -3,8 +3,8 @@
 function Placeholder({ title }) {
   return (
     <div>
-      <h1 style={{ marginTop: 0, color: "#0f1a44" }}>{title}</h1>
-      <p style={{ color: "#6b6f8c" }}>This page is coming soon.</p>
+      <h1 className="mb-2 text-2xl font-bold text-navy-950">{title}</h1>
+      <p className="text-slate-500">This page is coming soon.</p>
     </div>
   );
 }

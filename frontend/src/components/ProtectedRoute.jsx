@@ -13,7 +13,7 @@ function ProtectedRoute({ roles }) {
 
   // 2. We have a token, but /auth/me hasn't answered yet
   if (loading) {
-    return <p style={{ padding: "2rem", fontFamily: "sans-serif" }}>Loading...</p>;
+    return <p className="p-8 text-slate-500">Loading...</p>;
   }
 
   // 3. Logged in, but this page isn't for your role → go home

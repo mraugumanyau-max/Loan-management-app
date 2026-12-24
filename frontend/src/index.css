@@ -1,27 +1,11 @@
-/* Base styles for the whole app */
+/* Loads all of Tailwind */
+@import "tailwindcss";
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box; /* padding is included in widths: easier layouts */
-}
-
-html,
-body,
-#root {
-  margin: 0;
-  min-height: 100%;
-}
-
-body {
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  color: #0f1a44;
-  background: #f6f5fb;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Make buttons and inputs use the same font as the rest of the page */
-button,
-input {
-  font: inherit;
+/* Our own colours. Tailwind turns each one into classes automatically:
+   --color-navy-950  →  bg-navy-950, text-navy-950, border-navy-950 ... */
+@theme {
+  --color-navy-950: #0a1633;
+  --color-navy-900: #111c48;
+  --color-navy-800: #16205a;
+  --color-navy-700: #1b2a6b;
 }
