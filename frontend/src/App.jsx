@@ -7,10 +7,12 @@ import ApplyForLoanPage from "./pages/ApplyForLoanPage";
 import BorrowerDetailPage from "./pages/BorrowerDetailPage";
 import BorrowersPage from "./pages/BorrowersPage";
 import LoanDetailPage from "./pages/LoanDetailPage";
+import LoanProductsPage from "./pages/LoanProductsPage";
 import LoansPage from "./pages/LoansPage";
 import MyLoanDetailPage from "./pages/MyLoanDetailPage";
 import MyLoansPage from "./pages/MyLoansPage";
 import MyProfilePage from "./pages/MyProfilePage";
+import NewLoanPage from "./pages/NewLoanPage";
 import Placeholder from "./pages/Placeholder";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -57,9 +59,9 @@ function App() {
             <Route path="/borrowers" element={<BorrowersPage />} />
             <Route path="/borrowers/:borrowerId" element={<BorrowerDetailPage />} />
             <Route path="/loans" element={<LoansPage />} />
-            <Route path="/loans/new" element={<Placeholder title="New loan" />} />
+            <Route path="/loans/new" element={<NewLoanPage />} />
             <Route path="/loans/:loanId" element={<LoanDetailPage />} />
-            <Route path="/loan-products" element={<Placeholder title="Loan products" />} />
+            <Route path="/loan-products" element={<LoanProductsPage />} />
           </Route>
 
           {/* 🔑 Admins only */}
