@@ -9,7 +9,7 @@ from app.database import get_db
 from app.models import Borrower, Loan, User
 from app.schemas.loan import LoanCreate, LoanDisbursement, LoanRead, LoanRejection
 from app.security.dependencies import require_admin, require_staff
-from app.services.loan_applications import create_loan_application
+from app.services.loan_applications import create_loan_application, find_open_loan
 
 # 🔒 Staff only
 router = APIRouter(
@@ -99,11 +99,23 @@ def approve_loan(
             detail="You cannot approve a loan you captured yourself",
         )
 
+    # The borrower's KYC may have been reset since they applied
     borrower = db.get(Borrower, loan.borrower_id)
     if borrower.kyc_status != "verified":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="The borrower is no longer KYC verified",
+        )
+
+    # NEW: safety net. The borrower must not have ANOTHER approved or unpaid loan.
+    other_loan = find_open_loan(db, loan.borrower_id, exclude_loan_id=loan.id)
+    if other_loan and other_loan.status in ("approved", "active"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"The borrower already has another {other_loan.status} loan "
+                f"(Loan #{other_loan.id}). It must be fully repaid first."
+            ),
         )
 
     loan.status = "approved"
@@ -136,9 +148,7 @@ def reject_loan(
     return loan
 
 
-# 🔒 CHANGED: any STAFF member can disburse (e.g. the officer at the cash counter),
-# but never the same person who approved the loan.
-# Click this only AFTER the money is actually in the borrower's hands.
+# 🔒 Any STAFF member can disburse, but never the person who approved the loan.
 @router.post("/{loan_id}/disburse", response_model=LoanRead)
 def disburse_loan(
     loan_id: int,
@@ -149,7 +159,6 @@ def disburse_loan(
     loan = get_loan_or_404(db, loan_id)
     ensure_status(loan, "approved", "disbursed")
 
-    # Separation of duties: the approver can't also hand out the money
     if loan.decided_by_id == current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

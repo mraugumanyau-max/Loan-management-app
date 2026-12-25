@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 
 // Loads data from a protected API route. Usage in any page:
 //   const { data, error, loading, reload } = useFetch("/borrowers?skip=0&limit=20");
+// Pass null as the path to load nothing (yet).
 export default function useFetch(path) {
   const { token } = useAuth();
 
@@ -14,6 +15,8 @@ export default function useFetch(path) {
   const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
+    if (!path) return; // nothing to load yet
+
     let cancelled = false; // ignore the answer if the page closed in the meantime
 
     apiRequest(path, token)
@@ -29,12 +32,13 @@ export default function useFetch(path) {
     };
   }, [path, token, reloadCount]);
 
-  // Still loading if we have no result yet for THIS path
-  const loading = result.path !== path;
+  // Loading = we have a path, but no result for it yet
+  const loading = Boolean(path) && result.path !== path;
+  const ready = Boolean(path) && !loading;
 
   return {
-    data: loading ? null : result.data,
-    error: loading ? "" : result.error,
+    data: ready ? result.data : null,
+    error: ready ? result.error : "",
     loading,
     reload: () => setReloadCount((count) => count + 1),
   };

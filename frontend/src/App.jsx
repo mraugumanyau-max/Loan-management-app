@@ -6,6 +6,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import ApplyForLoanPage from "./pages/ApplyForLoanPage";
 import BorrowerDetailPage from "./pages/BorrowerDetailPage";
 import BorrowersPage from "./pages/BorrowersPage";
+import LoanDetailPage from "./pages/LoanDetailPage";
 import LoansPage from "./pages/LoansPage";
 import MyLoanDetailPage from "./pages/MyLoanDetailPage";
 import MyLoansPage from "./pages/MyLoansPage";
@@ -57,7 +58,7 @@ function App() {
             <Route path="/borrowers/:borrowerId" element={<BorrowerDetailPage />} />
             <Route path="/loans" element={<LoansPage />} />
             <Route path="/loans/new" element={<Placeholder title="New loan" />} />
-            <Route path="/loans/:loanId" element={<Placeholder title="Loan details" />} />
+            <Route path="/loans/:loanId" element={<LoanDetailPage />} />
             <Route path="/loan-products" element={<Placeholder title="Loan products" />} />
           </Route>
 
