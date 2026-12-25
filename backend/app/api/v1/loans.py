@@ -2,12 +2,19 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Borrower, Loan, User
-from app.schemas.loan import LoanCreate, LoanDisbursement, LoanRead, LoanRejection
+from app.schemas.loan import (
+    LoanCreate,
+    LoanDisbursement,
+    LoanListItem,
+    LoanPage,
+    LoanRead,
+    LoanRejection,
+)
 from app.security.dependencies import require_admin, require_staff
 from app.services.loan_applications import create_loan_application, find_open_loan
 
@@ -31,7 +38,6 @@ def get_loan_or_404(db: Session, loan_id: int) -> Loan:
     return loan
 
 
-# The state machine check: is the loan at the right stage for this action?
 def ensure_status(loan: Loan, expected: str, action: str) -> None:
     if loan.status != expected:
         raise HTTPException(
@@ -61,7 +67,8 @@ def create_loan(
     )
 
 
-@router.get("", response_model=list[LoanRead])
+# CHANGED: returns { items, total_count }, newest first, with each borrower's name
+@router.get("", response_model=LoanPage)
 def list_loans(
     status_filter: LoanStatus | None = Query(default=None, alias="status"),
     borrower_id: int | None = Query(default=None),
@@ -69,12 +76,34 @@ def list_loans(
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    query = select(Loan).order_by(Loan.id)
+    filters = []
     if status_filter:
-        query = query.where(Loan.status == status_filter)
+        filters.append(Loan.status == status_filter)
     if borrower_id:
-        query = query.where(Loan.borrower_id == borrower_id)
-    return db.scalars(query.offset(skip).limit(limit)).all()
+        filters.append(Loan.borrower_id == borrower_id)
+
+    total_count = db.scalar(select(func.count(Loan.id)).where(*filters))
+
+    # Each loan + its borrower's name, in ONE query (a join)
+    rows = db.execute(
+        select(Loan, Borrower.first_name, Borrower.surname)
+        .join(Borrower, Loan.borrower_id == Borrower.id)
+        .where(*filters)
+        .order_by(Loan.id.desc())  # newest first
+        .offset(skip)
+        .limit(limit)
+    ).all()
+
+    items = [
+        # Everything from LoanRead, plus borrower_name
+        LoanListItem(
+            **LoanRead.model_validate(loan).model_dump(),
+            borrower_name=f"{first_name} {surname}",
+        )
+        for loan, first_name, surname in rows
+    ]
+
+    return LoanPage(items=items, total_count=total_count)
 
 
 @router.get("/{loan_id}", response_model=LoanRead)
@@ -82,7 +111,6 @@ def get_loan(loan_id: int, db: Session = Depends(get_db)):
     return get_loan_or_404(db, loan_id)
 
 
-# 🔒 Admin only: pending → approved
 @router.post("/{loan_id}/approve", response_model=LoanRead)
 def approve_loan(
     loan_id: int,
@@ -124,7 +152,6 @@ def approve_loan(
     return loan
 
 
-# 🔒 Admin only: pending → rejected (a reason is required)
 @router.post("/{loan_id}/reject", response_model=LoanRead)
 def reject_loan(
     loan_id: int,
@@ -145,7 +172,6 @@ def reject_loan(
     return loan
 
 
-# 🔒 Any STAFF member can disburse, but never the person who approved the loan.
 @router.post("/{loan_id}/disburse", response_model=LoanRead)
 def disburse_loan(
     loan_id: int,
@@ -162,7 +188,6 @@ def disburse_loan(
             detail="You approved this loan, so someone else must disburse it",
         )
 
-    # NEW: each pay-out reference can only be used once, across all loans
     reference = data.reference.strip()
     already_used = db.scalar(select(Loan).where(Loan.disbursement_reference == reference))
     if already_used:

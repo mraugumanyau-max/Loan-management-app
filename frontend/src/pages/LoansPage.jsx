@@ -1,13 +1,13 @@
 import { Link, useSearchParams } from "react-router";
+import Pagination from "../components/Pagination";
 import StatusBadge from "../components/StatusBadge";
 import useFetch from "../hooks/useFetch";
 import { formatDate, formatMoney } from "../utils/format";
 
 const PAGE_SIZE = 20;
 
-// The status tabs, with a short explanation of what each one means
 const TABS = [
-  { value: "", label: "All", hint: "Every loan in the system." },
+  { value: "", label: "All", hint: "Every loan in the system, newest first." },
   { value: "pending", label: "Pending", hint: "Waiting for an admin to approve or reject." },
   { value: "approved", label: "Approved", hint: "Approved and waiting to be paid out at the office." },
   { value: "active", label: "Active", hint: "Paid out and being repaid." },
@@ -15,13 +15,7 @@ const TABS = [
   { value: "rejected", label: "Rejected", hint: "Applications that were not approved." },
 ];
 
-const smallButton =
-  "px-4 py-2 text-sm font-semibold text-violet-700 bg-white border-[1.5px] border-slate-300 " +
-  "rounded-xl cursor-pointer hover:bg-violet-50 hover:border-violet-300 " +
-  "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:border-slate-300";
-
 function LoansPage() {
-  // Tab and page live in the address: /loans?status=pending&page=2
   const [searchParams, setSearchParams] = useSearchParams();
   const status = searchParams.get("status") || "";
   const page = Number(searchParams.get("page") || "1");
@@ -31,8 +25,7 @@ function LoansPage() {
   if (status) path += `&status=${status}`;
 
   const loans = useFetch(path);
-  const borrowers = useFetch("/borrowers?limit=100"); // for names
-  const products = useFetch("/loan-products?active_only=false"); // for names
+  const products = useFetch("/loan-products?active_only=false"); // for product names
 
   function goTo(newStatus, newPage) {
     const params = {};
@@ -41,22 +34,15 @@ function LoansPage() {
     setSearchParams(params);
   }
 
-  // Lookups: id → name
-  const borrowerNames = {};
-  for (const b of borrowers.data || []) {
-    borrowerNames[b.id] = `${b.first_name} ${b.surname}`;
-  }
   const productNames = {};
   for (const p of products.data || []) {
     productNames[p.id] = p.name;
   }
 
   const currentTab = TABS.find((tab) => tab.value === status) || TABS[0];
-  const hasNextPage = loans.data && loans.data.length === PAGE_SIZE;
 
   return (
     <div>
-      {/* ===== Title + New loan button ===== */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-bold text-navy-950">Loans</h1>
         <Link
@@ -67,7 +53,6 @@ function LoansPage() {
         </Link>
       </div>
 
-      {/* ===== Status tabs ===== */}
       <div className="flex flex-wrap gap-2 mb-2">
         {TABS.map((tab) => {
           const isActive = tab.value === status;
@@ -89,23 +74,18 @@ function LoansPage() {
       </div>
       <p className="mb-6 text-sm text-slate-500">{currentTab.hint}</p>
 
-      {/* ===== Table ===== */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm">
         {loans.loading && <p className="p-6 text-slate-500">Loading loans...</p>}
 
         {loans.error && (
-          <p className="m-6 px-4 py-3 text-red-800 bg-red-50 border-l-4 border-red-500 rounded-lg">
-            {loans.error}
-          </p>
+          <p className="m-6 px-4 py-3 text-red-800 bg-red-50 border-l-4 border-red-500 rounded-lg">{loans.error}</p>
         )}
 
-        {loans.data && loans.data.length === 0 && (
-          <p className="p-6 text-slate-500">
-            {status ? `No ${status} loans.` : "No loans yet."}
-          </p>
+        {loans.data && loans.data.items.length === 0 && (
+          <p className="p-6 text-slate-500">{status ? `No ${status} loans.` : "No loans yet."}</p>
         )}
 
-        {loans.data && loans.data.length > 0 && (
+        {loans.data && loans.data.items.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
@@ -121,13 +101,12 @@ function LoansPage() {
                 </tr>
               </thead>
               <tbody>
-                {loans.data.map((loan) => (
+                {loans.data.items.map((loan) => (
                   <tr key={loan.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
                     <td className="px-5 py-3 font-semibold text-navy-950">#{loan.id}</td>
                     <td className="px-5 py-3 whitespace-nowrap">
-                      {/* The borrower's name links to their page */}
                       <Link to={`/borrowers/${loan.borrower_id}`} className="hover:text-violet-700 hover:underline">
-                        {borrowerNames[loan.borrower_id] || `Borrower #${loan.borrower_id}`}
+                        {loan.borrower_name}
                       </Link>
                     </td>
                     <td className="px-5 py-3">
@@ -152,16 +131,15 @@ function LoansPage() {
         )}
       </div>
 
-      {/* ===== Previous / Next ===== */}
-      <div className="flex items-center justify-between mt-4">
-        <button type="button" onClick={() => goTo(status, page - 1)} disabled={page === 1} className={smallButton}>
-          ← Previous
-        </button>
-        <span className="text-sm text-slate-500">Page {page}</span>
-        <button type="button" onClick={() => goTo(status, page + 1)} disabled={!hasNextPage} className={smallButton}>
-          Next →
-        </button>
-      </div>
+      {loans.data && (
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          totalCount={loans.data.total_count}
+          shownCount={loans.data.items.length}
+          onPageChange={(newPage) => goTo(status, newPage)}
+        />
+      )}
     </div>
   );
 }

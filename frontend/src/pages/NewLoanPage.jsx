@@ -70,12 +70,12 @@ function NewLoanPage() {
 
   // Filter the borrowers by what's typed in the search box (name or national ID)
   const term = search.trim().toLowerCase();
-  const matches = borrowers.data.filter((b) => {
+  const matches = borrowers.data.items.filter((b) => {
     const text = `${b.first_name} ${b.surname} ${b.national_id}`.toLowerCase();
     return text.includes(term);
   });
 
-  const selectedBorrower = borrowers.data.find((b) => b.id === borrowerId);
+  const selectedBorrower = borrowers.data.items.find((b) => b.id === borrowerId);
   const selectedProduct = products.data.find((p) => p.id === Number(productId));
 
   const amountLooksValid = AMOUNT_PATTERN.test(amount);

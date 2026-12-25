@@ -5,34 +5,27 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
-# What STAFF send to create a loan application (they choose the borrower)
 class LoanCreate(BaseModel):
     borrower_id: int
     loan_product_id: int
     principal: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
 
 
-# What a BORROWER sends to apply for themselves
 class MyLoanApplication(BaseModel):
     loan_product_id: int
     principal: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
 
 
-# What an admin sends to reject a loan
 class LoanRejection(BaseModel):
     reason: str = Field(min_length=3, max_length=255)
 
 
-# NEW: what staff send when handing over the money
 class LoanDisbursement(BaseModel):
-    # Only these 3 exact values are allowed
     method: Literal["cash", "ecocash", "bank"]
-    # Cash → the receipt number written for the borrower
-    # EcoCash / bank → the transaction ID from the confirmation message
     reference: str = Field(min_length=3, max_length=100)
 
 
-# What we SEND BACK. Every field here must also exist in models/loan.py
+# What we SEND BACK for one loan. Every field must also exist in models/loan.py
 class LoanRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -52,6 +45,17 @@ class LoanRead(BaseModel):
     rejection_reason: str | None
     disbursed_by_id: int | None
     disbursed_at: datetime | None
-    disbursement_method: str | None  # NEW
-    disbursement_reference: str | None  # NEW
+    disbursement_method: str | None
+    disbursement_reference: str | None
     created_at: datetime
+
+
+# NEW: a loan in a list = everything in LoanRead, PLUS the borrower's name
+class LoanListItem(LoanRead):
+    borrower_name: str
+
+
+# NEW: one page of loans, plus how many match in total
+class LoanPage(BaseModel):
+    items: list[LoanListItem]
+    total_count: int

@@ -2,23 +2,21 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Borrower, Loan, User
-from app.schemas.borrower import BorrowerRead, BorrowerUpdate, KycDecision
+from app.schemas.borrower import BorrowerPage, BorrowerRead, BorrowerUpdate, KycDecision
 from app.security.dependencies import require_admin, require_staff
 
-# 🔒 STAFF only. There is NO create route here:
-# borrowers are created only through POST /auth/register.
+# 🔒 STAFF only. Borrowers are created only through POST /auth/register.
 router = APIRouter(
     prefix="/borrowers",
     tags=["Borrowers"],
     dependencies=[Depends(require_staff)],
 )
 
-# If any of these change, the borrower's identity must be checked again
 IDENTITY_FIELDS = ("first_name", "surname", "national_id")
 
 
@@ -42,7 +40,6 @@ def ensure_national_id_is_free(db: Session, national_id: str) -> None:
 
 
 def ensure_email_is_free(db: Session, email: str) -> None:
-    # The email is also a login username, so check BOTH tables
     taken = db.scalar(select(Borrower).where(Borrower.email == email)) or db.scalar(
         select(User).where(User.username == email)
     )
@@ -53,18 +50,47 @@ def ensure_email_is_free(db: Session, email: str) -> None:
         )
 
 
-@router.get("", response_model=list[BorrowerRead])
+# CHANGED: returns { items, total_count }, and can search
+@router.get("", response_model=BorrowerPage)
 def list_borrowers(
-    # e.g. ?kyc_status=pending  → the list of borrowers waiting to be checked
     kyc_status: Literal["pending", "verified", "rejected"] | None = Query(default=None),
+    # e.g. ?search=rutendo  or  ?search=63-1234
+    search: str | None = Query(default=None, max_length=100),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    query = select(Borrower).order_by(Borrower.id)
+    filters = []
+
     if kyc_status:
-        query = query.where(Borrower.kyc_status == kyc_status)
-    return db.scalars(query.offset(skip).limit(limit)).all()
+        filters.append(Borrower.kyc_status == kyc_status)
+
+    if search and search.strip():
+        # "%rutendo%" = contains "rutendo" anywhere. ilike = ignore capital letters.
+        term = f"%{search.strip()}%"
+        filters.append(
+            or_(  # match ANY of these
+                Borrower.first_name.ilike(term),
+                Borrower.surname.ilike(term),
+                (Borrower.first_name + " " + Borrower.surname).ilike(term),  # "Rutendo Mhlanga"
+                Borrower.national_id.ilike(term),
+                Borrower.phone.ilike(term),
+                Borrower.email.ilike(term),
+            )
+        )
+
+    # How many match in TOTAL (on all pages)
+    total_count = db.scalar(select(func.count(Borrower.id)).where(*filters))
+
+    # This page only
+    rows = db.scalars(
+        select(Borrower).where(*filters).order_by(Borrower.id).offset(skip).limit(limit)
+    ).all()
+
+    return BorrowerPage(
+        items=[BorrowerRead.model_validate(b) for b in rows],
+        total_count=total_count,
+    )
 
 
 @router.get("/{borrower_id}", response_model=BorrowerRead)
@@ -87,7 +113,6 @@ def update_borrower(
     if new_email and new_email != borrower.email:
         ensure_email_is_free(db, new_email)
 
-    # Did a name or national ID actually change? (Check BEFORE applying changes)
     identity_changed = any(
         field in changes and changes[field] != getattr(borrower, field)
         for field in IDENTITY_FIELDS
@@ -96,14 +121,12 @@ def update_borrower(
     for field, value in changes.items():
         setattr(borrower, field, value)
 
-    # Changed identity details must be checked again
     if identity_changed:
         borrower.kyc_status = "pending"
         borrower.kyc_decided_by_id = None
         borrower.kyc_decided_at = None
         borrower.kyc_rejection_reason = None
 
-    # Keep the login account in step: the email IS the username
     account = db.get(User, borrower.user_id)
     account.username = borrower.email
     account.full_name = f"{borrower.first_name} {borrower.surname}"
@@ -113,7 +136,6 @@ def update_borrower(
     return borrower
 
 
-# Any staff member (officer or admin) can verify or reject KYC
 @router.post("/{borrower_id}/kyc", response_model=BorrowerRead)
 def decide_kyc(
     borrower_id: int,
@@ -124,8 +146,8 @@ def decide_kyc(
     borrower = get_borrower_or_404(db, borrower_id)
 
     borrower.kyc_status = data.decision
-    borrower.kyc_decided_by_id = current_user.id  # who made the decision
-    borrower.kyc_decided_at = datetime.now(UTC)  # and when
+    borrower.kyc_decided_by_id = current_user.id
+    borrower.kyc_decided_at = datetime.now(UTC)
     borrower.kyc_rejection_reason = data.reason if data.decision == "rejected" else None
 
     db.commit()
@@ -133,7 +155,6 @@ def decide_kyc(
     return borrower
 
 
-# 🔒 Only admins can delete borrowers, and never one who has loans
 @router.delete("/{borrower_id}", dependencies=[Depends(require_admin)])
 def delete_borrower(borrower_id: int, db: Session = Depends(get_db)):
     borrower = get_borrower_or_404(db, borrower_id)
@@ -146,9 +167,6 @@ def delete_borrower(borrower_id: int, db: Session = Depends(get_db)):
         )
 
     account = db.get(User, borrower.user_id)
-
-    # Delete the borrower first (it points to the account), then the account.
-    # One commit: both go together, or neither.
     db.delete(borrower)
     if account:
         db.delete(account)

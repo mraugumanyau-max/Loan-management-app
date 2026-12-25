@@ -12,7 +12,6 @@ from pydantic import (
 
 
 # What staff MAY send to update a borrower.
-# You can leave fields out (they stay the same), but you can't send null.
 class BorrowerUpdate(BaseModel):
     first_name: str | None = Field(default=None, min_length=2, max_length=50)
     surname: str | None = Field(default=None, min_length=2, max_length=50)
@@ -48,7 +47,6 @@ class KycDecision(BaseModel):
     decision: Literal["verified", "rejected"]
     reason: str | None = Field(default=None, max_length=255)
 
-    # A rejection must explain why, so the borrower knows what to fix
     @model_validator(mode="after")
     def reason_needed_for_rejection(self):
         if self.decision == "rejected" and not self.reason:
@@ -56,7 +54,7 @@ class KycDecision(BaseModel):
         return self
 
 
-# What we SEND BACK
+# What we SEND BACK for one borrower
 class BorrowerRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -74,3 +72,9 @@ class BorrowerRead(BaseModel):
     kyc_decided_at: datetime | None
     kyc_rejection_reason: str | None
     created_at: datetime
+
+
+# NEW: one page of borrowers, plus how many match in total
+class BorrowerPage(BaseModel):
+    items: list[BorrowerRead]
+    total_count: int
