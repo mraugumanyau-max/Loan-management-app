@@ -15,12 +15,11 @@ import MyLoansPage from "./pages/MyLoansPage";
 import MyProfilePage from "./pages/MyProfilePage";
 import NewLoanPage from "./pages/NewLoanPage";
 import RegisterPage from "./pages/RegisterPage";
+import RepaymentsPage from "./pages/RepaymentsPage";
 import StaffPage from "./pages/StaffPage";
 
-// Roles that count as "staff"
 const STAFF = ["admin", "officer"];
 
-// The "/" address: send each person to their own starting page
 function HomeRedirect() {
   const { user } = useAuth();
   const home = user.role === "borrower" ? "/my-loans" : "/dashboard";
@@ -32,7 +31,6 @@ function App() {
 
   return (
     <Routes>
-      {/* Public pages. If you're already logged in, go home instead. */}
       <Route
         path="/login"
         element={token ? <Navigate to="/" replace /> : <LoginPage onLogin={saveToken} />}
@@ -63,6 +61,7 @@ function App() {
             <Route path="/loans" element={<LoansPage />} />
             <Route path="/loans/new" element={<NewLoanPage />} />
             <Route path="/loans/:loanId" element={<LoanDetailPage />} />
+            <Route path="/repayments" element={<RepaymentsPage />} />
             <Route path="/loan-products" element={<LoanProductsPage />} />
           </Route>
 
@@ -73,7 +72,6 @@ function App() {
         </Route>
       </Route>
 
-      {/* Any address we don't know → back to the start */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

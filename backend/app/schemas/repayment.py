@@ -5,8 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
-# What STAFF send to record a payment.
-# No loan_id here: it comes from the URL (/loans/{loan_id}/repayments)
+# What STAFF send to record a payment (loan_id comes from the URL)
 class RepaymentCreate(BaseModel):
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     method: Literal["cash", "ecocash", "bank"]
@@ -34,3 +33,23 @@ class LoanBalance(BaseModel):
     total_paid: Decimal
     balance: Decimal
     payments_made: int
+
+
+# One payment plus the borrower's name (for the all-repayments list)
+class RepaymentWithBorrower(BaseModel):
+    id: int
+    loan_id: int
+    borrower_id: int
+    borrower_name: str
+    amount: Decimal
+    method: str
+    reference: str
+    received_by_id: int
+    paid_at: datetime
+
+
+# One page of results, plus totals for EVERYTHING that matches the filters
+class RepaymentPage(BaseModel):
+    items: list[RepaymentWithBorrower]
+    total_count: int
+    total_amount: Decimal

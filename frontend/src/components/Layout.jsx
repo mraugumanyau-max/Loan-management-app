@@ -12,18 +12,19 @@ const MENUS = {
     { to: "/dashboard", label: "Dashboard" },
     { to: "/borrowers", label: "Borrowers" },
     { to: "/loans", label: "Loans" },
+    { to: "/repayments", label: "Repayments" },
     { to: "/loan-products", label: "Loan products" },
   ],
   admin: [
     { to: "/dashboard", label: "Dashboard" },
     { to: "/borrowers", label: "Borrowers" },
     { to: "/loans", label: "Loans" },
+    { to: "/repayments", label: "Repayments" },
     { to: "/loan-products", label: "Loan products" },
     { to: "/staff", label: "Staff" },
   ],
 };
 
-// Classes for a menu link. NavLink tells us whether it's the current page (isActive).
 function navLinkClass({ isActive }) {
   const base = "px-3.5 py-2.5 text-[15px] rounded-lg border-l-3 transition";
   if (isActive) {
@@ -37,13 +38,9 @@ function Layout() {
   const links = MENUS[user.role] || [];
 
   return (
-    // Phones: menu on top. Medium screens and up (md:): menu on the left.
     <div className="min-h-screen flex flex-col md:flex-row">
-      {/* ===== Side menu ===== */}
       <aside className="w-full md:w-60 shrink-0 flex flex-col p-4 md:py-6 text-white bg-linear-to-b from-navy-950 to-navy-800">
-        <div className="mx-2 mb-3 md:mb-7 text-lg font-bold leading-snug">
-          Loan Management System
-        </div>
+        <div className="mx-2 mb-3 md:mb-7 text-lg font-bold leading-snug">Loan Management System</div>
 
         <nav className="flex flex-row flex-wrap md:flex-col gap-1">
           {links.map((link) => (
@@ -54,7 +51,6 @@ function Layout() {
         </nav>
       </aside>
 
-      {/* ===== Top bar + page ===== */}
       <div className="flex-1 min-w-0 flex flex-col bg-slate-50">
         <header className="flex items-center justify-end gap-4 px-7 py-3.5 bg-white border-b border-slate-200">
           <div className="flex items-center gap-2.5">
@@ -72,7 +68,6 @@ function Layout() {
           </button>
         </header>
 
-        {/* The current page appears here */}
         <main className="px-7 py-8">
           <Outlet />
         </main>
