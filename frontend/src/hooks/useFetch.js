@@ -3,34 +3,39 @@ import { apiRequest } from "../api";
 import { useAuth } from "../auth";
 
 // Loads data from a protected API route. Usage in any page:
-//   const { data, error, loading } = useFetch("/me/profile");
+//   const { data, error, loading, reload } = useFetch("/borrowers?skip=0&limit=20");
 export default function useFetch(path) {
   const { token } = useAuth();
 
-  const [data, setData] = useState(null); // the result, once it arrives
-  const [error, setError] = useState(""); // an error message, if it fails
-  const [loading, setLoading] = useState(true); // true until we hear back
+  // We remember WHICH path the data belongs to, so we know when it's out of date
+  const [result, setResult] = useState({ path: null, data: null, error: "" });
+
+  // Increasing this number makes the effect below run again (= reload)
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
-    // If the page closes before the answer arrives, ignore the answer
-    let cancelled = false;
+    let cancelled = false; // ignore the answer if the page closed in the meantime
 
     apiRequest(path, token)
-      .then((result) => {
-        if (!cancelled) setData(result);
+      .then((data) => {
+        if (!cancelled) setResult({ path, data, error: "" });
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setResult({ path, data: null, error: err.message });
       });
 
-    // React calls this "clean-up" function when the page closes
     return () => {
       cancelled = true;
     };
-  }, [path, token]);
+  }, [path, token, reloadCount]);
 
-  return { data, error, loading };
+  // Still loading if we have no result yet for THIS path
+  const loading = result.path !== path;
+
+  return {
+    data: loading ? null : result.data,
+    error: loading ? "" : result.error,
+    loading,
+    reload: () => setReloadCount((count) => count + 1),
+  };
 }
