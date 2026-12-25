@@ -4,6 +4,7 @@ import LoginPage from "./LoginPage";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ApplyForLoanPage from "./pages/ApplyForLoanPage";
+import BorrowerDetailPage from "./pages/BorrowerDetailPage";
 import BorrowersPage from "./pages/BorrowersPage";
 import MyLoanDetailPage from "./pages/MyLoanDetailPage";
 import MyLoansPage from "./pages/MyLoansPage";
@@ -52,8 +53,9 @@ function App() {
           {/* 🧑‍💼 Staff only (officers and admins) */}
           <Route element={<ProtectedRoute roles={STAFF} />}>
             <Route path="/borrowers" element={<BorrowersPage />} />
-            <Route path="/borrowers/:borrowerId" element={<Placeholder title="Borrower details" />} />
+            <Route path="/borrowers/:borrowerId" element={<BorrowerDetailPage />} />
             <Route path="/loans" element={<Placeholder title="Loans" />} />
+            <Route path="/loans/:loanId" element={<Placeholder title="Loan details" />} />
             <Route path="/loan-products" element={<Placeholder title="Loan products" />} />
           </Route>
 
