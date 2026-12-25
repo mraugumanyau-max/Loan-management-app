@@ -3,6 +3,7 @@ import { useAuth } from "./auth";
 import LoginPage from "./LoginPage";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import MyProfilePage from "./pages/MyProfilePage";
 import Placeholder from "./pages/Placeholder";
 import RegisterPage from "./pages/RegisterPage";
 
@@ -38,7 +39,7 @@ function App() {
         <Route element={<Layout />}>
           {/* 👤 Borrowers only */}
           <Route element={<ProtectedRoute roles={["borrower"]} />}>
-            <Route path="/my-profile" element={<Placeholder title="My profile" />} />
+            <Route path="/my-profile" element={<MyProfilePage />} />
             <Route path="/my-loans" element={<Placeholder title="My loans" />} />
             <Route path="/apply" element={<Placeholder title="Apply for a loan" />} />
           </Route>
