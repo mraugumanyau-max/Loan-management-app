@@ -4,14 +4,14 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.schemas.user import UserCreate, UserRead
-from app.security.dependencies import require_admin
+from app.schemas.user import UserCreate, UserRead, UserStatusUpdate
+from app.security.dependencies import STAFF_ROLES, require_admin
 from app.security.passwords import hash_password
 
 # 🔒 Every route in this file is ADMIN ONLY
 router = APIRouter(
     prefix="/users",
-    tags=["Users"],
+    tags=["Users (staff)"],
     dependencies=[Depends(require_admin)],
 )
 
@@ -34,11 +34,42 @@ def create_user(data: UserCreate, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     db.refresh(user)
-
-    # response_model=UserRead makes sure the hash is never sent back
     return user
 
 
+# CHANGED: staff accounts only. Borrower accounts are managed through /borrowers.
 @router.get("", response_model=list[UserRead])
 def list_users(db: Session = Depends(get_db)):
-    return db.scalars(select(User).order_by(User.id)).all()
+    return db.scalars(
+        select(User).where(User.role.in_(STAFF_ROLES)).order_by(User.id)
+    ).all()
+
+
+# NEW: disable or enable a staff account
+@router.patch("/{user_id}/status", response_model=UserRead)
+def set_user_status(
+    user_id: int,
+    data: UserStatusUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    user = db.get(User, user_id)
+
+    # Only staff accounts can be changed here (not borrowers)
+    if user is None or user.role not in STAFF_ROLES:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Staff member not found",
+        )
+
+    # An admin can't lock themselves out
+    if user.id == current_user.id and not data.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot disable your own account",
+        )
+
+    user.is_active = data.is_active
+    db.commit()
+    db.refresh(user)
+    return user

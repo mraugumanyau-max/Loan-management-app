@@ -9,11 +9,13 @@ const MENUS = {
     { to: "/apply", label: "Apply for a loan" },
   ],
   officer: [
+    { to: "/dashboard", label: "Dashboard" },
     { to: "/borrowers", label: "Borrowers" },
     { to: "/loans", label: "Loans" },
     { to: "/loan-products", label: "Loan products" },
   ],
   admin: [
+    { to: "/dashboard", label: "Dashboard" },
     { to: "/borrowers", label: "Borrowers" },
     { to: "/loans", label: "Loans" },
     { to: "/loan-products", label: "Loan products" },

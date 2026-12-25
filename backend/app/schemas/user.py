@@ -11,13 +11,11 @@ class UserCreate(BaseModel):
     # Only letters, numbers, dots and underscores. No spaces.
     username: str = Field(min_length=3, max_length=50, pattern=r"^[A-Za-z0-9._]+$")
 
-    # max_length stops someone sending a huge "password" to slow the server down
     password: str = Field(min_length=8, max_length=128)
 
-    # Literal means ONLY these exact values are allowed
+    # Only these exact values are allowed
     role: Literal["admin", "officer"] = "officer"
 
-    # Store usernames in lowercase, same as create_admin.py and login
     @field_validator("username")
     @classmethod
     def make_lowercase(cls, value: str) -> str:
@@ -34,3 +32,8 @@ class UserRead(BaseModel):
     role: str
     is_active: bool
     created_at: datetime
+
+
+# NEW: what an admin sends to disable or enable a staff account
+class UserStatusUpdate(BaseModel):
+    is_active: bool

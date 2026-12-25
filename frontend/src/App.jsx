@@ -6,6 +6,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import ApplyForLoanPage from "./pages/ApplyForLoanPage";
 import BorrowerDetailPage from "./pages/BorrowerDetailPage";
 import BorrowersPage from "./pages/BorrowersPage";
+import DashboardPage from "./pages/DashboardPage";
 import LoanDetailPage from "./pages/LoanDetailPage";
 import LoanProductsPage from "./pages/LoanProductsPage";
 import LoansPage from "./pages/LoansPage";
@@ -13,8 +14,8 @@ import MyLoanDetailPage from "./pages/MyLoanDetailPage";
 import MyLoansPage from "./pages/MyLoansPage";
 import MyProfilePage from "./pages/MyProfilePage";
 import NewLoanPage from "./pages/NewLoanPage";
-import Placeholder from "./pages/Placeholder";
 import RegisterPage from "./pages/RegisterPage";
+import StaffPage from "./pages/StaffPage";
 
 // Roles that count as "staff"
 const STAFF = ["admin", "officer"];
@@ -22,7 +23,7 @@ const STAFF = ["admin", "officer"];
 // The "/" address: send each person to their own starting page
 function HomeRedirect() {
   const { user } = useAuth();
-  const home = user.role === "borrower" ? "/my-loans" : "/borrowers";
+  const home = user.role === "borrower" ? "/my-loans" : "/dashboard";
   return <Navigate to={home} replace />;
 }
 
@@ -56,6 +57,7 @@ function App() {
 
           {/* 🧑‍💼 Staff only (officers and admins) */}
           <Route element={<ProtectedRoute roles={STAFF} />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/borrowers" element={<BorrowersPage />} />
             <Route path="/borrowers/:borrowerId" element={<BorrowerDetailPage />} />
             <Route path="/loans" element={<LoansPage />} />
@@ -66,7 +68,7 @@ function App() {
 
           {/* 🔑 Admins only */}
           <Route element={<ProtectedRoute roles={["admin"]} />}>
-            <Route path="/staff" element={<Placeholder title="Staff" />} />
+            <Route path="/staff" element={<StaffPage />} />
           </Route>
         </Route>
       </Route>
