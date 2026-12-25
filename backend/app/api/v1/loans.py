@@ -92,14 +92,12 @@ def approve_loan(
     loan = get_loan_or_404(db, loan_id)
     ensure_status(loan, "pending", "approved")
 
-    # Separation of duties: nobody approves their own application
     if loan.created_by_id == current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You cannot approve a loan you captured yourself",
         )
 
-    # The borrower's KYC may have been reset since they applied
     borrower = db.get(Borrower, loan.borrower_id)
     if borrower.kyc_status != "verified":
         raise HTTPException(
@@ -107,7 +105,6 @@ def approve_loan(
             detail="The borrower is no longer KYC verified",
         )
 
-    # NEW: safety net. The borrower must not have ANOTHER approved or unpaid loan.
     other_loan = find_open_loan(db, loan.borrower_id, exclude_loan_id=loan.id)
     if other_loan and other_loan.status in ("approved", "active"):
         raise HTTPException(
@@ -165,11 +162,20 @@ def disburse_loan(
             detail="You approved this loan, so someone else must disburse it",
         )
 
+    # NEW: each pay-out reference can only be used once, across all loans
+    reference = data.reference.strip()
+    already_used = db.scalar(select(Loan).where(Loan.disbursement_reference == reference))
+    if already_used:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"This pay-out reference has already been used (Loan #{already_used.id})",
+        )
+
     loan.status = "active"
     loan.disbursed_by_id = current_user.id
     loan.disbursed_at = datetime.now(UTC)
     loan.disbursement_method = data.method
-    loan.disbursement_reference = data.reference.strip()
+    loan.disbursement_reference = reference
 
     db.commit()
     db.refresh(loan)

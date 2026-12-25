@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, String, func
+from sqlalchemy import DateTime, ForeignKey, Index, Numeric, String, func  # NEW: Index
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -11,6 +11,12 @@ from app.database import Base
 # Status goes: pending → approved → active → closed   (or pending → rejected)
 class Loan(Base):
     __tablename__ = "loans"
+
+    # NEW: a pay-out reference can only be used ONCE across all loans.
+    # (Empty references, for loans not paid out yet, are allowed many times.)
+    __table_args__ = (
+        Index("uq_loans_disbursement_reference", "disbursement_reference", unique=True),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
@@ -43,9 +49,7 @@ class Loan(Base):
     # Filled in when the money is paid out
     disbursed_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     disbursed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # NEW: how it was paid ("cash", "ecocash" or "bank")
     disbursement_method: Mapped[str | None] = mapped_column(String(20))
-    # NEW: receipt number (cash) or transaction ID (EcoCash / bank)
     disbursement_reference: Mapped[str | None] = mapped_column(String(100))
 
     created_at: Mapped[datetime] = mapped_column(
