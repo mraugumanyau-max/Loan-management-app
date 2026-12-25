@@ -3,6 +3,8 @@ import { useAuth } from "./auth";
 import LoginPage from "./LoginPage";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ApplyForLoanPage from "./pages/ApplyForLoanPage";
+import MyLoanDetailPage from "./pages/MyLoanDetailPage";
 import MyLoansPage from "./pages/MyLoansPage";
 import MyProfilePage from "./pages/MyProfilePage";
 import Placeholder from "./pages/Placeholder";
@@ -42,9 +44,8 @@ function App() {
           <Route element={<ProtectedRoute roles={["borrower"]} />}>
             <Route path="/my-profile" element={<MyProfilePage />} />
             <Route path="/my-loans" element={<MyLoansPage />} />
-            {/* :loanId is a placeholder for the number, e.g. /my-loans/3 */}
-            <Route path="/my-loans/:loanId" element={<Placeholder title="Loan details" />} />
-            <Route path="/apply" element={<Placeholder title="Apply for a loan" />} />
+            <Route path="/my-loans/:loanId" element={<MyLoanDetailPage />} />
+            <Route path="/apply" element={<ApplyForLoanPage />} />
           </Route>
 
           {/* 🧑‍💼 Staff only (officers and admins) */}
