@@ -1,15 +1,13 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { login } from "./api";
 
-// The same classes are used on both boxes, so we write them once here
 const inputClass =
   "w-full mb-5 px-3.5 py-3 text-base text-navy-950 bg-slate-50 " +
   "border-[1.5px] border-slate-300 rounded-xl outline-none transition " +
   "hover:border-slate-400 focus:border-violet-600 focus:bg-white " +
   "focus:ring-4 focus:ring-violet-600/15";
 
-// onLogin is a function that App gives us. We call it with the token
-// when the login works.
 function LoginPage({ onLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -18,7 +16,7 @@ function LoginPage({ onLogin }) {
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event) {
-    event.preventDefault(); // don't reload the page
+    event.preventDefault();
 
     setError("");
     setLoading(true);
@@ -34,13 +32,11 @@ function LoginPage({ onLogin }) {
   }
 
   return (
-    // Full-screen navy-to-purple background, everything centred
     <div className="min-h-screen flex flex-col items-center justify-center gap-7 p-6 bg-linear-to-br from-navy-950 via-navy-700 to-violet-900">
       <h1 className="text-3xl font-bold tracking-wide text-white text-center">
         Loan Management System
       </h1>
 
-      {/* The white card */}
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-sm flex flex-col p-8 bg-white rounded-2xl shadow-2xl"
@@ -99,6 +95,14 @@ function LoginPage({ onLogin }) {
         >
           {loading ? "Signing in..." : "Sign in"}
         </button>
+
+        {/* NEW: link to the sign-up page */}
+        <p className="mt-5 text-sm text-center text-slate-500">
+          New borrower?{" "}
+          <Link to="/register" className="font-semibold text-violet-700 hover:underline">
+            Create an account
+          </Link>
+        </p>
       </form>
     </div>
   );

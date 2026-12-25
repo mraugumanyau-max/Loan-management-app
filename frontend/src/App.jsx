@@ -4,6 +4,7 @@ import LoginPage from "./LoginPage";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Placeholder from "./pages/Placeholder";
+import RegisterPage from "./pages/RegisterPage";
 
 // Roles that count as "staff"
 const STAFF = ["admin", "officer"];
@@ -20,19 +21,20 @@ function App() {
 
   return (
     <Routes>
-      {/* Login page. If you're already logged in, go home instead. */}
+      {/* Public pages. If you're already logged in, go home instead. */}
       <Route
         path="/login"
-        element={
-          token ? <Navigate to="/" replace /> : <LoginPage onLogin={saveToken} />
-        }
+        element={token ? <Navigate to="/" replace /> : <LoginPage onLogin={saveToken} />}
+      />
+      <Route
+        path="/register"
+        element={token ? <Navigate to="/" replace /> : <RegisterPage onLogin={saveToken} />}
       />
 
       {/* 🔒 Everything below needs a login */}
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<HomeRedirect />} />
 
-        {/* Pages shown inside the side menu + top bar */}
         <Route element={<Layout />}>
           {/* 👤 Borrowers only */}
           <Route element={<ProtectedRoute roles={["borrower"]} />}>

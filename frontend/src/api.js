@@ -5,7 +5,6 @@ const DEFAULT_API_URL = "http://127.0.0.1:8000/api/v1";
 let API_URL = import.meta.env.VITE_API_URL;
 
 if (!API_URL || !API_URL.startsWith("http")) {
-  // Tell the developer (in the browser console) what was wrong
   console.warn(
     "VITE_API_URL in frontend/.env is missing or wrong:",
     API_URL,
@@ -28,10 +27,17 @@ async function readBody(response) {
 
 // Turns the server's error into a short sentence we can show to the user
 function errorMessage(response, data, fallback) {
+  // Most errors: a simple message, e.g. "This email is already registered"
   if (typeof data.detail === "string" && data.detail) return data.detail;
+
+  // 422 errors: a list of problems. Show the first one, with the field's name.
+  // e.g. loc = ["body", "password"] → "password: String should have at least 8 characters"
   if (Array.isArray(data.detail) && data.detail.length > 0) {
-    return data.detail[0].msg;
+    const problem = data.detail[0];
+    const field = problem.loc ? problem.loc[problem.loc.length - 1] : null;
+    return field && field !== "body" ? `${field}: ${problem.msg}` : problem.msg;
   }
+
   return `${fallback} (server error ${response.status}). Please try again.`;
 }
 
@@ -54,6 +60,24 @@ export async function login(username, password) {
   }
 
   return data.access_token;
+}
+
+// NEW: creates a borrower account. "details" is an object with all the fields.
+export async function register(details) {
+  const response = await fetch(`${API_URL}/auth/register`, {
+    method: "POST",
+    // This route expects JSON (like "raw → JSON" in Postman)
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(details), // turn the JavaScript object into JSON text
+  });
+
+  const data = await readBody(response);
+
+  if (!response.ok) {
+    throw new Error(errorMessage(response, data, "Sign-up failed"));
+  }
+
+  return data;
 }
 
 // Asks the API "who am I?"
