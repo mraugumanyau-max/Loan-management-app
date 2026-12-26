@@ -8,11 +8,12 @@ from app.schemas.borrower import BorrowerRead
 from app.schemas.loan import LoanRead, MyLoanApplication
 from app.schemas.loan_product import LoanProductRead
 from app.schemas.repayment import LoanBalance, RepaymentRead
+from app.schemas.schedule import LoanSchedule
 from app.security.dependencies import require_borrower
 from app.services.loan_applications import create_loan_application
 from app.services.repayments import get_loan_balance
+from app.services.schedule import get_loan_schedule
 
-# Routes for a logged-in BORROWER to see and do things for THEMSELVES
 router = APIRouter(prefix="/me", tags=["My account (borrowers)"])
 
 
@@ -29,8 +30,7 @@ def get_my_borrower(
     return borrower
 
 
-# OWNERSHIP CHECK, used by every /me/loans/{loan_id}/... route:
-# the loan must have this id AND belong to me. Otherwise 404.
+# OWNERSHIP CHECK: the loan must have this id AND belong to me. Otherwise 404.
 def get_my_loan_or_404(db: Session, me: Borrower, loan_id: int) -> Loan:
     loan = db.scalar(select(Loan).where(Loan.id == loan_id, Loan.borrower_id == me.id))
     if loan is None:
@@ -93,7 +93,6 @@ def my_loan(
     return get_my_loan_or_404(db, me, loan_id)
 
 
-# NEW: my payments on one of MY loans
 @router.get("/loans/{loan_id}/repayments", response_model=list[RepaymentRead])
 def my_loan_repayments(
     loan_id: int,
@@ -106,7 +105,6 @@ def my_loan_repayments(
     ).all()
 
 
-# NEW: how much I still owe on one of MY loans
 @router.get("/loans/{loan_id}/balance", response_model=LoanBalance)
 def my_loan_balance(
     loan_id: int,
@@ -115,3 +113,14 @@ def my_loan_balance(
 ):
     loan = get_my_loan_or_404(db, me, loan_id)
     return get_loan_balance(db, loan)
+
+
+# My loan's schedule, late fees and next payment
+@router.get("/loans/{loan_id}/schedule", response_model=LoanSchedule)
+def my_loan_schedule(
+    loan_id: int,
+    me: Borrower = Depends(get_my_borrower),
+    db: Session = Depends(get_db),
+):
+    loan = get_my_loan_or_404(db, me, loan_id)
+    return get_loan_schedule(db, loan)

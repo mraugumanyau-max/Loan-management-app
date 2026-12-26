@@ -35,6 +35,10 @@ class Loan(Base):
     interest_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     total_repayable: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     monthly_installment: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+        # Late fee in % of a missed installment, saved when the loan is created. Old loans = 0.
+    late_fee_rate: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
 
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
 
@@ -52,6 +56,8 @@ class Loan(Base):
     disbursement_method: Mapped[str | None] = mapped_column(String(20))
     disbursement_reference: Mapped[str | None] = mapped_column(String(100))
 
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+
     )

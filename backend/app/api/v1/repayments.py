@@ -15,8 +15,10 @@ from app.schemas.repayment import (
     RepaymentRead,
     RepaymentWithBorrower,
 )
+from app.schemas.schedule import LoanSchedule, OverdueLoan
 from app.security.dependencies import require_staff
 from app.services.repayments import get_loan_balance, record_repayment
+from app.services.schedule import get_loan_schedule, list_overdue_loans
 from app.utils.business_time import month_range_utc
 
 # 🔒 Staff only. No prefix: each route writes its full path.
@@ -64,17 +66,28 @@ def loan_balance(loan_id: int, db: Session = Depends(get_db)):
     return get_loan_balance(db, loan)
 
 
-# NEW: ALL repayments, filtered by month and method, one page at a time
+# One loan's schedule, late fees and overdue status
+@router.get("/loans/{loan_id}/schedule", response_model=LoanSchedule)
+def loan_schedule(loan_id: int, db: Session = Depends(get_db)):
+    loan = get_loan_or_404(db, loan_id)
+    return get_loan_schedule(db, loan)
+
+
+# Every overdue active loan, most overdue first
+# (Not "/loans/overdue": that would clash with "/loans/{loan_id}".)
+@router.get("/overdue-loans", response_model=list[OverdueLoan])
+def overdue_loans(db: Session = Depends(get_db)):
+    return list_overdue_loans(db)
+
+
 @router.get("/repayments", response_model=RepaymentPage)
 def list_repayments(
-    # e.g. ?month=2026-12  (leave it out for all months)
     month: str | None = Query(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
     method: Literal["cash", "ecocash", "bank"] | None = Query(default=None),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    # 1. Build the list of filters (empty = no filter)
     filters = []
     if month:
         year, month_number = (int(part) for part in month.split("-"))
@@ -84,7 +97,6 @@ def list_repayments(
     if method:
         filters.append(Repayment.method == method)
 
-    # 2. Totals for EVERYTHING that matches (not just this page)
     total_count, total_amount = db.execute(
         select(
             func.count(Repayment.id),
@@ -92,7 +104,6 @@ def list_repayments(
         ).where(*filters)
     ).one()
 
-    # 3. This page's payments, newest first, with the borrower's name
     rows = db.execute(
         select(Repayment, Borrower.id, Borrower.first_name, Borrower.surname)
         .join(Loan, Repayment.loan_id == Loan.id)

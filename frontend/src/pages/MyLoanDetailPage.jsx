@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router";
 import StatusBadge from "../components/StatusBadge";
+import LoanSchedule from "../components/LoanSchedule";
 import useFetch from "../hooks/useFetch";
 import { formatDate, formatMoney } from "../utils/format";
 
@@ -71,12 +72,14 @@ function MyLoanDetailPage() {
   const hasRepayments = data.status === "active" || data.status === "closed";
 
   // How far along the repayments are, as a percentage, for the progress bar.
+  // The total now includes any late fees (total_owed).
   // (Display only. The real numbers come from the backend.)
   let percentPaid = 0;
+  let totalOwed = 0;
   if (balance.data) {
     const paid = Number(balance.data.total_paid);
-    const total = Number(balance.data.total_repayable);
-    percentPaid = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+    totalOwed = Number(balance.data.total_owed ?? balance.data.total_repayable);
+    percentPaid = totalOwed > 0 ? Math.min(100, Math.round((paid / totalOwed) * 100)) : 0;
   }
 
   return (
@@ -109,7 +112,12 @@ function MyLoanDetailPage() {
           <div className="flex flex-wrap items-end justify-between gap-2 mb-2">
             <p className="text-slate-600">
               Paid <span className="font-semibold text-navy-950">{formatMoney(balance.data.total_paid)}</span>{" "}
-              of {formatMoney(balance.data.total_repayable)}
+              of {formatMoney(totalOwed)}
+              {Number(balance.data.late_fees) > 0 && (
+                <span className="text-sm text-red-700">
+                  {" "}(includes {formatMoney(balance.data.late_fees)} late fees)
+                </span>
+              )}
             </p>
             <p className="text-lg font-bold text-navy-950">
               {formatMoney(balance.data.balance)} left
@@ -126,6 +134,9 @@ function MyLoanDetailPage() {
           <p className="mt-2 text-sm text-slate-500">{percentPaid}% repaid</p>
         </section>
       )}
+
+      {/* ===== Repayment schedule (only once paid out) ===== */}
+      {hasRepayments && <LoanSchedule path={`/me/loans/${loanId}/schedule`} />}
 
       {/* ===== Summary ===== */}
       <section className="mb-6 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">

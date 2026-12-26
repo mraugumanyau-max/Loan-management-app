@@ -29,11 +29,11 @@ class RepaymentRead(BaseModel):
 class LoanBalance(BaseModel):
     loan_id: int
     status: str
-    total_repayable: Decimal
+    total_repayable: Decimal  
+    late_fees: Decimal  
+    total_owed: Decimal  
     total_paid: Decimal
-    balance: Decimal
-    payments_made: int
-
+    balance: Decimal  
 
 # One payment plus the borrower's name (for the all-repayments list)
 class RepaymentWithBorrower(BaseModel):

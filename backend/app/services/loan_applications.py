@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import ApplicationAttempt, Borrower, Loan, LoanProduct
 from app.services.loan_calculator import calculate_flat_interest_loan
+from app.services.schedule import LATE_FEE_PERCENT
 
 # A borrower may only have ONE loan in any of these statuses at a time
 OPEN_LOAN_STATUSES = ("pending", "approved", "active")
@@ -119,6 +120,7 @@ def create_loan_application(
         loan_product_id=product.id,
         principal=principal,
         monthly_interest_rate=product.monthly_interest_rate,
+        late_fee_rate=LATE_FEE_PERCENT,
         term_months=product.term_months,
         **figures,
         status="pending",

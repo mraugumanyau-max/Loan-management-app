@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { apiRequest } from "../api";
 import { useAuth } from "../auth";
 import StatusBadge from "../components/StatusBadge";
+import LoanSchedule from "../components/LoanSchedule";
 import useFetch from "../hooks/useFetch";
 import { formatDate, formatMoney } from "../utils/format";
 
@@ -311,6 +312,11 @@ function LoanDetailPage() {
           )}
         </Card>
       </div>
+
+            {/* ===== Repayment schedule (only once paid out) ===== */}
+      {paidOut && (
+        <LoanSchedule path={`/loans/${l.id}/schedule?v=${balance.data ? balance.data.total_paid : ""}`} />
+      )}
 
       {/* ===== ACTIONS: depend on the status and on who you are ===== */}
 

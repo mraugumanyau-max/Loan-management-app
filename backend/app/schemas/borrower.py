@@ -10,6 +10,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.utils.masking import mask_national_id
+
 
 # What staff MAY send to update a borrower.
 class BorrowerUpdate(BaseModel):
@@ -54,7 +56,7 @@ class KycDecision(BaseModel):
         return self
 
 
-# What we SEND BACK for one borrower
+# FULL details for one borrower (their profile page). The national ID is NOT masked.
 class BorrowerRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -74,7 +76,27 @@ class BorrowerRead(BaseModel):
     created_at: datetime
 
 
-# NEW: one page of borrowers, plus how many match in total
+# NEW: a borrower IN A LIST. Only what a list needs, and the national ID MASKED.
+class BorrowerListItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    first_name: str
+    surname: str
+    national_id: str  # masked, e.g. "63••••••••78"
+    phone: str
+    employer: str
+    kyc_status: str
+    created_at: datetime
+
+    # Runs automatically whenever a BorrowerListItem is created
+    @field_validator("national_id")
+    @classmethod
+    def mask_id(cls, value: str) -> str:
+        return mask_national_id(value)
+
+
+# One page of borrowers, plus how many match in total
 class BorrowerPage(BaseModel):
-    items: list[BorrowerRead]
+    items: list[BorrowerListItem]  # CHANGED: masked list items
     total_count: int
