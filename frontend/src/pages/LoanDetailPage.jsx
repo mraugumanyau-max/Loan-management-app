@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 import StatusBadge from "../components/StatusBadge";
 import LoanSchedule from "../components/LoanSchedule";
 import useFetch from "../hooks/useFetch";
-import { formatDate, formatMoney } from "../utils/format";
+import { formatDate, formatMoney, maskNationalId } from "../utils/format";
 
 const METHODS = [
   { value: "cash", label: "Cash" },
@@ -214,12 +214,14 @@ function LoanDetailPage() {
     }
   }
 
-  // Progress bar (display only; the real numbers come from the backend)
+  // Progress bar (display only; the real numbers come from the backend).
+  // The total now includes any late fees (total_owed).
   let percentPaid = 0;
+  let totalOwed = 0;
   if (balance.data) {
     const paid = Number(balance.data.total_paid);
-    const total = Number(balance.data.total_repayable);
-    percentPaid = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+    totalOwed = Number(balance.data.total_owed ?? balance.data.total_repayable);
+    percentPaid = totalOwed > 0 ? Math.min(100, Math.round((paid / totalOwed) * 100)) : 0;
   }
 
   return (
@@ -270,8 +272,13 @@ function LoanDetailPage() {
               <div className="flex flex-wrap items-end justify-between gap-2 mb-2">
                 <p className="text-slate-600">
                   Paid <span className="font-semibold text-navy-950">{formatMoney(balance.data.total_paid)}</span> of{" "}
-                  {formatMoney(balance.data.total_repayable)} · {balance.data.payments_made}{" "}
+                  {formatMoney(totalOwed)} · {balance.data.payments_made}{" "}
                   {balance.data.payments_made === 1 ? "payment" : "payments"}
+                  {Number(balance.data.late_fees) > 0 && (
+                    <span className="text-sm text-red-700">
+                      {" "}(includes {formatMoney(balance.data.late_fees)} late fees)
+                    </span>
+                  )}
                 </p>
                 <p className="text-lg font-bold text-navy-950">{formatMoney(balance.data.balance)} left</p>
               </div>
@@ -296,7 +303,14 @@ function LoanDetailPage() {
               </Link>
               <dl className="space-y-2">
                 <Detail label="National ID">
-                  <span className="font-mono">{b.national_id}</span>
+                  {/* Masked here. The full ID is only on the borrower's profile. */}
+                  <span className="font-mono">{maskNationalId(b.national_id)}</span>
+                  <Link
+                    to={`/borrowers/${b.id}`}
+                    className="ml-2 text-xs font-semibold text-violet-700 hover:underline"
+                  >
+                    View profile
+                  </Link>
                 </Detail>
                 <Detail label="Phone">{b.phone}</Detail>
                 <Detail label="KYC">
@@ -313,7 +327,8 @@ function LoanDetailPage() {
         </Card>
       </div>
 
-            {/* ===== Repayment schedule (only once paid out) ===== */}
+      {/* ===== Repayment schedule (only once paid out) =====
+          The ?v=... changes after every payment, so the schedule reloads by itself. */}
       {paidOut && (
         <LoanSchedule path={`/loans/${l.id}/schedule?v=${balance.data ? balance.data.total_paid : ""}`} />
       )}

@@ -23,6 +23,9 @@ def get_total_paid(db: Session, loan_id: int) -> Decimal:
 def get_loan_balance(db: Session, loan: Loan) -> LoanBalance:
     """What the borrower owes now, INCLUDING late fees."""
     total_paid = get_total_paid(db, loan.id)
+    payments_made = db.scalar(
+        select(func.count(Repayment.id)).where(Repayment.loan_id == loan.id)
+    )
 
     late_fees = ZERO
     if is_paid_out(loan):
@@ -38,8 +41,8 @@ def get_loan_balance(db: Session, loan: Loan) -> LoanBalance:
         total_owed=total_owed,
         total_paid=total_paid,
         balance=total_owed - total_paid,
+        payments_made=payments_made,
     )
-
 
 def record_repayment(
     db: Session,
