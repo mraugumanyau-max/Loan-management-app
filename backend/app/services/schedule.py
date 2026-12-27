@@ -12,7 +12,7 @@ from app.schemas.schedule import Installment, LoanSchedule, OverdueLoan
 from app.utils.business_time import add_months, to_local_date, today_local
 
 # ===== The rules (change them here) =====
-GRACE_DAYS = 3  # days after the due date with no penalty
+GRACE_DAYS = 3 # days after the due date with no penalty
 LATE_FEE_PERCENT = Decimal("5.00")  # % of the missed installment, saved on NEW loans
 
 CENT = Decimal("0.01")
