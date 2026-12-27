@@ -15,6 +15,8 @@ from app.services.agreements import accept_agreement, get_agreement
 from app.services.loan_applications import create_loan_application
 from app.services.repayments import get_loan_balance
 from app.services.schedule import get_loan_schedule
+from app.schemas.profile import MyProfileUpdate
+from app.services.profile import update_my_profile
 
 router = APIRouter(prefix="/me", tags=["My account (borrowers)"])
 
@@ -155,3 +157,13 @@ def accept_my_loan_agreement(
         method="online",
         ip_address=request.client.host if request.client else None,
     )
+
+
+# NEW: update my own details (only while not yet verified)
+@router.patch("/profile", response_model=BorrowerRead)
+def update_my_profile_route(
+    data: MyProfileUpdate,
+    me: Borrower = Depends(get_my_borrower),
+    db: Session = Depends(get_db),
+):
+    return update_my_profile(db, me, data)
