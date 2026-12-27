@@ -76,6 +76,14 @@ function LoanDetailPage() {
   // We only know the borrower's id once the loan has loaded
   const borrower = useFetch(loan.data ? `/borrowers/${loan.data.borrower_id}` : null);
 
+  // The loan agreement (exists from approval onwards)
+  const agreement = useFetch(
+    loan.data && ["approved", "active", "closed"].includes(loan.data.status)
+      ? `/loans/${loanId}/agreement`
+      : null
+  );
+  const agreementAccepted = Boolean(agreement.data && agreement.data.is_accepted);
+
   // Messages after an action
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -154,7 +162,11 @@ function LoanDetailPage() {
 
   async function approve() {
     if (!window.confirm(`Approve loan #${l.id} for ${formatMoney(l.principal)}?`)) return;
-    await runAction(`/loans/${l.id}/approve`, undefined, "Loan approved. It can now be paid out.");
+    await runAction(
+      `/loans/${l.id}/approve`,
+      undefined,
+      "Loan approved. The borrower must now accept the loan agreement."
+    );
   }
 
   async function reject() {
@@ -215,7 +227,7 @@ function LoanDetailPage() {
   }
 
   // Progress bar (display only; the real numbers come from the backend).
-  // The total now includes any late fees (total_owed).
+  // The total includes any late fees (total_owed).
   let percentPaid = 0;
   let totalOwed = 0;
   if (balance.data) {
@@ -397,13 +409,30 @@ function LoanDetailPage() {
         </Card>
       )}
 
-      {/* --- Approved: pay out --- */}
+      {/* --- Approved: pay out (only after the agreement is accepted) --- */}
       {l.status === "approved" && (
         <Card title="Pay out the loan" className="mb-6">
           {approvedByMe ? (
             <Note>You approved this loan, so someone else must pay it out (separation of duties).</Note>
+          ) : !agreementAccepted ? (
+            <div className="max-w-xl space-y-3">
+              <p className="px-4 py-3 text-sm text-amber-800 bg-amber-50 rounded-xl">
+                ⚠ The borrower must accept the loan agreement before the cash is handed over. They can accept it
+                online, or sign a printed copy here in the office.
+              </p>
+              <Link to={`/loans/${l.id}/agreement`} className={`${primaryButton} inline-block`}>
+                Open loan agreement →
+              </Link>
+            </div>
           ) : (
             <div className="max-w-xl space-y-4">
+              <p className="px-4 py-3 text-sm text-emerald-800 bg-emerald-50 rounded-xl">
+                ✓ Agreement accepted on {formatDate(agreement.data.accepted_at)}{" "}
+                {agreement.data.method === "online" ? "(online)" : "(signed in the office)"} ·{" "}
+                <Link to={`/loans/${l.id}/agreement`} className="font-semibold underline">
+                  View
+                </Link>
+              </p>
               <Note>
                 Hand over {formatMoney(l.principal)} to the borrower, check their national ID, then record it here.
               </Note>
@@ -511,6 +540,18 @@ function LoanDetailPage() {
               {l.status === "rejected" ? "✕ Rejected" : "✓ Approved"} on{" "}
               <span className="font-semibold">{formatDate(l.decided_at)}</span> by staff #{l.decided_by_id}
               {l.rejection_reason && <span className="text-red-700">: {l.rejection_reason}</span>}
+            </li>
+          )}
+          {agreementAccepted && (
+            <li>
+              📄 Loan agreement accepted on <span className="font-semibold">{formatDate(agreement.data.accepted_at)}</span>{" "}
+              {agreement.data.method === "online"
+                ? "online by the borrower"
+                : `in the office (recorded by staff #${agreement.data.accepted_by_id})`}{" "}
+              ·{" "}
+              <Link to={`/loans/${l.id}/agreement`} className="font-semibold text-violet-700 hover:underline">
+                View
+              </Link>
             </li>
           )}
           {l.disbursed_at && (

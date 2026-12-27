@@ -16,6 +16,9 @@ import MyProfilePage from "./pages/MyProfilePage";
 import NewLoanPage from "./pages/NewLoanPage";
 import RegisterPage from "./pages/RegisterPage";
 import RepaymentsPage from "./pages/RepaymentsPage";
+import OverdueLoansPage from "./pages/OverdueLoansPage";
+import MyLoanAgreementPage from "./pages/MyLoanAgreementPage";
+import LoanAgreementPage from "./pages/LoanAgreementPage";
 import StaffPage from "./pages/StaffPage";
 
 const STAFF = ["admin", "officer"];
@@ -50,6 +53,7 @@ function App() {
             <Route path="/my-profile" element={<MyProfilePage />} />
             <Route path="/my-loans" element={<MyLoansPage />} />
             <Route path="/my-loans/:loanId" element={<MyLoanDetailPage />} />
+            <Route path="/my-loans/:loanId/agreement" element={<MyLoanAgreementPage />} />
             <Route path="/apply" element={<ApplyForLoanPage />} />
           </Route>
 
@@ -61,7 +65,9 @@ function App() {
             <Route path="/loans" element={<LoansPage />} />
             <Route path="/loans/new" element={<NewLoanPage />} />
             <Route path="/loans/:loanId" element={<LoanDetailPage />} />
+            <Route path="/loans/:loanId/agreement" element={<LoanAgreementPage />} />
             <Route path="/repayments" element={<RepaymentsPage />} />
+            <Route path="/overdue" element={<OverdueLoansPage />} />
             <Route path="/loan-products" element={<LoanProductsPage />} />
           </Route>
 

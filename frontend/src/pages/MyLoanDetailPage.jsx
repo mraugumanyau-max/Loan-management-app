@@ -7,7 +7,7 @@ import { formatDate, formatMoney } from "../utils/format";
 // What happens next, for each status
 const STATUS_HINTS = {
   pending: "Your application is waiting for approval by our staff.",
-  approved: "Approved! Please collect your cash at the office. Bring your national ID.",
+  approved: "Approved! Read and accept your loan agreement below, then collect your cash at the office. Bring your national ID.",
   rejected: "This application was not approved.",
   active: "Your loan has been paid out. Please make your monthly repayments on time.",
   closed: "This loan is fully repaid. Thank you!",
@@ -34,11 +34,17 @@ function MyLoanDetailPage() {
   // Read the number from the address, e.g. /my-loans/3 → loanId = "3"
   const { loanId } = useParams();
 
-  // Four requests at the same time
   const loan = useFetch(`/me/loans/${loanId}`);
   const balance = useFetch(`/me/loans/${loanId}/balance`);
   const repayments = useFetch(`/me/loans/${loanId}/repayments`);
   const products = useFetch("/me/loan-products");
+
+  // The loan agreement only exists once the loan is approved
+  const agreementPath =
+    loan.data && ["approved", "active", "closed"].includes(loan.data.status)
+      ? `/me/loans/${loanId}/agreement`
+      : null;
+  const agreement = useFetch(agreementPath);
 
   const backLink = (
     <Link to="/my-loans" className="inline-block mb-4 text-sm font-semibold text-violet-700 hover:underline">
@@ -71,9 +77,7 @@ function MyLoanDetailPage() {
   // Only active or closed loans have been paid out, so only they have repayments
   const hasRepayments = data.status === "active" || data.status === "closed";
 
-  // How far along the repayments are, as a percentage, for the progress bar.
-  // The total now includes any late fees (total_owed).
-  // (Display only. The real numbers come from the backend.)
+  // Progress bar (display only; the total includes any late fees)
   let percentPaid = 0;
   let totalOwed = 0;
   if (balance.data) {
@@ -81,6 +85,8 @@ function MyLoanDetailPage() {
     totalOwed = Number(balance.data.total_owed ?? balance.data.total_repayable);
     percentPaid = totalOwed > 0 ? Math.min(100, Math.round((paid / totalOwed) * 100)) : 0;
   }
+
+  const a = agreement.data;
 
   return (
     <div className="max-w-4xl">
@@ -104,6 +110,30 @@ function MyLoanDetailPage() {
         </p>
       )}
 
+      {/* ===== Loan agreement ===== */}
+      {a && a.can_accept && (
+        <section className="flex flex-wrap items-center justify-between gap-4 mb-6 p-6 bg-violet-50 border border-violet-300 rounded-2xl ring-2 ring-violet-100">
+          <div>
+            <h2 className="text-lg font-semibold text-navy-950">Your loan agreement is ready</h2>
+            <p className="text-slate-600">Please read and accept it before you collect your cash.</p>
+          </div>
+          <Link
+            to={`/my-loans/${loanId}/agreement`}
+            className="px-5 py-2.5 text-sm font-semibold text-white rounded-xl bg-linear-to-br from-navy-700 to-violet-600 hover:shadow-lg"
+          >
+            Read and accept →
+          </Link>
+        </section>
+      )}
+      {a && a.is_accepted && (
+        <p className="mb-6 px-4 py-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-xl">
+          ✓ You accepted your loan agreement on <span className="font-semibold">{formatDate(a.accepted_at)}</span>.{" "}
+          <Link to={`/my-loans/${loanId}/agreement`} className="font-semibold underline">
+            View agreement
+          </Link>
+        </p>
+      )}
+
       {/* ===== Repayment progress (only once paid out) ===== */}
       {hasRepayments && balance.data && (
         <section className="mb-6 p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
@@ -124,7 +154,6 @@ function MyLoanDetailPage() {
             </p>
           </div>
 
-          {/* The bar: a grey track with a purple fill */}
           <div className="h-3 overflow-hidden bg-slate-200 rounded-full">
             <div
               className="h-full bg-linear-to-r from-navy-700 to-violet-600 rounded-full transition-all"
@@ -172,7 +201,6 @@ function MyLoanDetailPage() {
           )}
 
           {repayments.data && repayments.data.length > 0 && (
-            // overflow-x-auto: on small screens, the table scrolls sideways instead of squashing
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>

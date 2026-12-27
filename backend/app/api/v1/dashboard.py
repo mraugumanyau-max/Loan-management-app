@@ -1,6 +1,5 @@
 from datetime import UTC, datetime
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
@@ -10,6 +9,8 @@ from app.database import get_db
 from app.models import Borrower, Loan, Repayment
 from app.schemas.dashboard import DashboardSummary, RecentRepayment
 from app.security.dependencies import require_staff
+from app.services.schedule import get_portfolio_totals
+from app.utils.business_time import BUSINESS_TIMEZONE
 
 # 🔒 Staff only
 router = APIRouter(
@@ -19,9 +20,6 @@ router = APIRouter(
 )
 
 CENT = Decimal("0.01")
-
-# The business's local time zone. "Today" and "this month" start at midnight HERE.
-BUSINESS_TIMEZONE = ZoneInfo("Africa/Harare")
 
 
 def to_money(value) -> Decimal:
@@ -57,35 +55,32 @@ def dashboard_summary(db: Session = Depends(get_db)):
         select(func.count(Borrower.id)).where(Borrower.kyc_status == "pending")
     )
 
-    # Outstanding = (owed on active loans) − (already paid on active loans)
-    owed_on_active = db.scalar(
-        select(func.coalesce(func.sum(Loan.total_repayable), 0)).where(Loan.status == "active")
-    )
-    paid_on_active = db.scalar(
-        select(func.coalesce(func.sum(Repayment.amount), 0))
-        .join(Loan, Repayment.loan_id == Loan.id)
-        .where(Loan.status == "active")
-    )
-
     disbursed_total = db.scalar(
         select(func.coalesce(func.sum(Loan.principal), 0)).where(
             Loan.status.in_(("active", "closed"))
         )
     )
 
+    # Outstanding balance, overdue count and arrears, all INCLUDING late fees.
+    # Worked out from each active loan's schedule (the same rules as the loan page).
+    portfolio = get_portfolio_totals(db)
+
     return DashboardSummary(
         kyc_pending=kyc_pending,
         loans_pending=count_loans(db, "pending"),
         loans_approved=count_loans(db, "approved"),
         loans_active=count_loans(db, "active"),
-        outstanding_balance=to_money(owed_on_active) - to_money(paid_on_active),
+        loans_overdue=portfolio.loans_overdue,
+        outstanding_balance=to_money(portfolio.outstanding_balance),
+        overdue_arrears=to_money(portfolio.overdue_arrears),
+        late_fees_outstanding=to_money(portfolio.late_fees_outstanding),
         disbursed_total=to_money(disbursed_total),
         collected_today=repayments_since(db, local_midnight_in_utc()),
         collected_this_month=repayments_since(db, local_midnight_in_utc(first_of_month=True)),
     )
 
 
-# NEW: the most recent payments, newest first, with the borrower's name
+# The most recent payments, newest first, with the borrower's name
 @router.get("/recent-repayments", response_model=list[RecentRepayment])
 def recent_repayments(
     limit: int = Query(default=10, ge=1, le=50),

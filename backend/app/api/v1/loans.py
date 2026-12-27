@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.services.agreements import require_agreement_accepted
 from app.models import Borrower, Loan, User
 from app.schemas.loan import (
     LoanCreate,
@@ -180,6 +181,7 @@ def disburse_loan(
     current_user: User = Depends(require_staff),
 ):
     loan = get_loan_or_404(db, loan_id)
+    require_agreement_accepted(db, loan)
     ensure_status(loan, "approved", "disbursed")
 
     if loan.decided_by_id == current_user.id:

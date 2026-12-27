@@ -4,22 +4,25 @@ from decimal import Decimal
 from pydantic import BaseModel
 
 
-# Everything the staff dashboard shows in its summary
+# The numbers on the staff dashboard
 class DashboardSummary(BaseModel):
-    # What needs doing
+    # Tasks waiting for staff
     kyc_pending: int
     loans_pending: int
-    loans_approved: int  # approved, waiting to be paid out
+    loans_approved: int
     loans_active: int
+    loans_overdue: int  # active loans that are overdue
 
     # Money
-    outstanding_balance: Decimal  # still owed on active loans
-    disbursed_total: Decimal  # principal of every loan ever paid out
-    collected_today: Decimal  # NEW: repayments since midnight (business time)
-    collected_this_month: Decimal  # repayments since the 1st of this month
+    outstanding_balance: Decimal  # still owed on active loans, incl. unpaid late fees
+    overdue_arrears: Decimal  # how much overdue borrowers are behind by
+    late_fees_outstanding: Decimal  # unpaid late fees on active loans
+    disbursed_total: Decimal
+    collected_today: Decimal
+    collected_this_month: Decimal
 
 
-# NEW: one recent payment, with the borrower's name, for the dashboard list
+# One row in "Recent repayments"
 class RecentRepayment(BaseModel):
     id: int
     loan_id: int

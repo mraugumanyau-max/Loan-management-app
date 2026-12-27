@@ -9,3 +9,22 @@
   --color-navy-800: #16205a;
   --color-navy-700: #1b2a6b;
 }
+
+/* Printing: only the element with id="printable" (the loan agreement) is printed */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable,
+  #printable * {
+    visibility: visible;
+  }
+  #printable {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    border: none;
+    box-shadow: none;
+  }
+}

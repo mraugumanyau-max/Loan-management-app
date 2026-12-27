@@ -1,15 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Borrower, Loan, LoanProduct, Repayment, User
+from app.schemas.agreement import AgreementAccept, AgreementRead
 from app.schemas.borrower import BorrowerRead
 from app.schemas.loan import LoanRead, MyLoanApplication
 from app.schemas.loan_product import LoanProductRead
 from app.schemas.repayment import LoanBalance, RepaymentRead
 from app.schemas.schedule import LoanSchedule
 from app.security.dependencies import require_borrower
+from app.services.agreements import accept_agreement, get_agreement
 from app.services.loan_applications import create_loan_application
 from app.services.repayments import get_loan_balance
 from app.services.schedule import get_loan_schedule
@@ -115,7 +117,6 @@ def my_loan_balance(
     return get_loan_balance(db, loan)
 
 
-# My loan's schedule, late fees and next payment
 @router.get("/loans/{loan_id}/schedule", response_model=LoanSchedule)
 def my_loan_schedule(
     loan_id: int,
@@ -124,3 +125,33 @@ def my_loan_schedule(
 ):
     loan = get_my_loan_or_404(db, me, loan_id)
     return get_loan_schedule(db, loan)
+
+
+# NEW: read my loan agreement
+@router.get("/loans/{loan_id}/agreement", response_model=AgreementRead)
+def my_loan_agreement(
+    loan_id: int,
+    me: Borrower = Depends(get_my_borrower),
+    db: Session = Depends(get_db),
+):
+    loan = get_my_loan_or_404(db, me, loan_id)
+    return get_agreement(db, loan)
+
+
+# NEW: accept my loan agreement online
+@router.post("/loans/{loan_id}/agreement/accept", response_model=AgreementRead)
+def accept_my_loan_agreement(
+    loan_id: int,
+    data: AgreementAccept,
+    request: Request,
+    me: Borrower = Depends(get_my_borrower),
+    db: Session = Depends(get_db),
+):
+    loan = get_my_loan_or_404(db, me, loan_id)
+    return accept_agreement(
+        db,
+        loan,
+        accepted_by_id=me.user_id,
+        method="online",
+        ip_address=request.client.host if request.client else None,
+    )

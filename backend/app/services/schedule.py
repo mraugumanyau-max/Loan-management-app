@@ -213,4 +213,53 @@ def list_overdue_loans(db: Session) -> list[OverdueLoan]:
             )
 
     overdue.sort(key=lambda item: item.days_past_due, reverse=True)
+
+    
+
+# ===== Totals for the dashboard =====
+
+@dataclass
+class PortfolioTotals:
+    outstanding_balance: Decimal  # everything still owed on active loans, incl. late fees
+    loans_overdue: int
+    overdue_arrears: Decimal  # how much the overdue loans are behind by
+    late_fees_outstanding: Decimal  # unpaid late fees on active loans
+
+
+def get_portfolio_totals(db: Session) -> PortfolioTotals:
+    """Replay every active loan once and add up the numbers the dashboard needs."""
+    today = today_local()
+
+    loans = db.scalars(select(Loan).where(Loan.status == "active")).all()
+
+    # ONE query for the payments of all active loans (a join, not a long IN list)
+    payments_by_loan: dict[int, list[tuple[date, Decimal]]] = defaultdict(list)
+    payment_rows = db.execute(
+        select(Repayment.loan_id, Repayment.paid_at, Repayment.amount)
+        .join(Loan, Repayment.loan_id == Loan.id)
+        .where(Loan.status == "active")
+        .order_by(Repayment.paid_at, Repayment.id)
+    ).all()
+    for loan_id, paid_at, amount in payment_rows:
+        payments_by_loan[loan_id].append((to_local_date(paid_at), amount))
+
+    outstanding = ZERO
+    overdue_count = 0
+    overdue_arrears = ZERO
+    fees_outstanding = ZERO
+
+    for loan in loans:
+        schedule = build_schedule(loan, payments_by_loan[loan.id], today)
+        outstanding += schedule.balance
+        fees_outstanding += schedule.late_fees_outstanding
+        if schedule.is_overdue:
+            overdue_count += 1
+            overdue_arrears += schedule.arrears
+
+    return PortfolioTotals(
+        outstanding_balance=outstanding,
+        loans_overdue=overdue_count,
+        overdue_arrears=overdue_arrears,
+        late_fees_outstanding=fees_outstanding,
+    )
     return overdue
