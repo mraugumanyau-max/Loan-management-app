@@ -99,6 +99,11 @@ function LoginPage({ onLogin }) {
         {/* NEW: link to the sign-up page */}
         <p className="mt-5 text-sm text-center text-slate-500">
           New borrower?{" "}
+          <p className="mb-3 text-sm text-center">
+          <Link to="/forgot-password" className="font-semibold text-violet-700 hover:underline">
+            Forgot your password?
+          </Link>
+          </p>
           <Link to="/register" className="font-semibold text-violet-700 hover:underline">
             Create an account
           </Link>

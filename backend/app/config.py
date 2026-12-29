@@ -6,16 +6,22 @@ class Settings(BaseSettings):
     debug: bool = False
     database_url: str = "sqlite:///./loan.db"
 
-    # Used to sign login tokens. There is NO default on purpose:
-    # if .env doesn't have SECRET_KEY, the app refuses to start.
-    secret_key: str
+    # Security
+    secret_key: str  # no default: the app refuses to start without one
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
 
-    # NEW: the address of the React app that is allowed to call this API
+    # Where the frontend lives (CORS, and links in emails)
     frontend_url: str = "http://localhost:5173"
 
-    model_config = SettingsConfigDict(env_file=".env")
+    # Email (optional). Without smtp_host, emails are printed in the terminal in DEBUG mode.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str = "no-reply@example.com"
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
 settings = Settings()

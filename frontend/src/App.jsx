@@ -7,18 +7,20 @@ import ApplyForLoanPage from "./pages/ApplyForLoanPage";
 import BorrowerDetailPage from "./pages/BorrowerDetailPage";
 import BorrowersPage from "./pages/BorrowersPage";
 import DashboardPage from "./pages/DashboardPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import LoanAgreementPage from "./pages/LoanAgreementPage";
 import LoanDetailPage from "./pages/LoanDetailPage";
 import LoanProductsPage from "./pages/LoanProductsPage";
 import LoansPage from "./pages/LoansPage";
+import MyLoanAgreementPage from "./pages/MyLoanAgreementPage";
 import MyLoanDetailPage from "./pages/MyLoanDetailPage";
 import MyLoansPage from "./pages/MyLoansPage";
 import MyProfilePage from "./pages/MyProfilePage";
 import NewLoanPage from "./pages/NewLoanPage";
+import OverdueLoansPage from "./pages/OverdueLoansPage";
 import RegisterPage from "./pages/RegisterPage";
 import RepaymentsPage from "./pages/RepaymentsPage";
-import OverdueLoansPage from "./pages/OverdueLoansPage";
-import MyLoanAgreementPage from "./pages/MyLoanAgreementPage";
-import LoanAgreementPage from "./pages/LoanAgreementPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import StaffPage from "./pages/StaffPage";
 
 const STAFF = ["admin", "officer"];
@@ -34,6 +36,7 @@ function App() {
 
   return (
     <Routes>
+      {/* 🌐 Public pages (if already logged in, go home instead) */}
       <Route
         path="/login"
         element={token ? <Navigate to="/" replace /> : <LoginPage onLogin={saveToken} />}
@@ -41,6 +44,14 @@ function App() {
       <Route
         path="/register"
         element={token ? <Navigate to="/" replace /> : <RegisterPage onLogin={saveToken} />}
+      />
+      <Route
+        path="/forgot-password"
+        element={token ? <Navigate to="/" replace /> : <ForgotPasswordPage />}
+      />
+      <Route
+        path="/reset-password"
+        element={token ? <Navigate to="/" replace /> : <ResetPasswordPage />}
       />
 
       {/* 🔒 Everything below needs a login */}

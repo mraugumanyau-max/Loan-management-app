@@ -12,6 +12,7 @@ from app.api.v1 import (
     repayments,
     users,
     agreements,
+    password_reset,
 )
 from app.database import get_db
 
@@ -28,6 +29,7 @@ api_router.include_router(loan_products.router)
 api_router.include_router(loans.router)
 api_router.include_router(repayments.router)
 api_router.include_router(agreements.router)
+api_router.include_router(password_reset.router)
 
 
 @api_router.get("/health")
