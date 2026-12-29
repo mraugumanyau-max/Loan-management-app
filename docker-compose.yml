@@ -1,0 +1,49 @@
+services:
+  # ===== PostgreSQL database =====
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: loan
+      POSTGRES_USER: loan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the .env file}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loan -d loan"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    # No "ports:" on purpose: the database is only reachable by the other containers
+
+  # ===== FastAPI backend =====
+  backend:
+    build: ./backend
+    environment:
+      APP_NAME: Loan Management System
+      DEBUG: "false"
+      DATABASE_URL: postgresql+psycopg://loan:${POSTGRES_PASSWORD}@db:5432/loan
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the .env file}
+      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+      FRONTEND_URL: http://localhost:8080
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  # ===== React frontend (built, served by nginx) =====
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000/api/v1
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  db_data:
